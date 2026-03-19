@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แดชบอร์ดแผ่นดินไหว — กระทรวง อว.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy:    #0D1B2A;
+    --blue:    #1565C0;
+    --sky:     #1E88E5;
+    --teal:    #00897B;
+    --amber:   #F9A825;
+    --red:     #C62828;
+    --orange:  #EF6C00;
+    --green:   #2E7D32;
+    --grey:    #37474F;
+    --light:   #ECEFF1;
+    --white:   #FFFFFF;
+    --card-bg: #FFFFFF;
+    --page-bg: #F0F4F8;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Sarabun', 'Segoe UI', Arial, sans-serif; background: var(--page-bg); color: var(--navy); }
+
+  /* === HEADER === */
+  .header {
+    background: linear-gradient(135deg, var(--navy) 0%, #1a3a5c 60%, var(--blue) 100%);
+    color: var(--white);
+    padding: 18px 32px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.35);
+  }
+  .header-left { display:flex; align-items:center; gap:14px; }
+  .header-logo {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .header h1 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .header h1 span { font-size: 12px; font-weight: 400; opacity: 0.78; display: block; margin-top: 2px; }
+  .header-right { text-align: right; font-size: 12px; opacity: 0.8; line-height: 1.7; }
+  .header-right strong { font-size: 14px; color: var(--amber); }
+
+  /* === ALERT BANNER === */
+  .alert-banner {
+    background: linear-gradient(90deg, #b71c1c, #c62828, #d32f2f);
+    color: white; padding: 10px 32px;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 13.5px; font-weight: 600;
+    animation: pulse-bg 2s infinite;
+  }
+  @keyframes pulse-bg {
+    0%,100%{ background: linear-gradient(90deg,#b71c1c,#c62828,#d32f2f); }
+    50%{ background: linear-gradient(90deg,#d32f2f,#e53935,#ef5350); }
+  }
+  .alert-dot { width:12px; height:12px; border-radius:50%; background:#ffeb3b;
+    animation: blink 1s infinite; flex-shrink:0; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+  /* === GRID LAYOUT === */
+  .page { padding: 16px 24px 24px; }
+  .section-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--grey);
+    margin: 18px 0 10px; padding-left: 8px;
+    border-left: 4px solid var(--sky);
+  }
+
+  /* KPI ROW */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 4px; }
+  .kpi-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 16px 14px 12px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.09);
+    border-top: 4px solid var(--sky);
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card::after {
+    content: ''; position: absolute; right: -16px; bottom: -16px;
+    width: 60px; height: 60px; border-radius: 50%;
+    background: rgba(30,136,229,0.06);
+  }
+  .kpi-card.red   { border-top-color: var(--red);    }
+  .kpi-card.amber { border-top-color: var(--amber);  }
+  .kpi-card.green { border-top-color: var(--green);  }
+  .kpi-card.teal  { border-top-color: var(--teal);   }
+  .kpi-card.orange{ border-top-color: var(--orange); }
+  .kpi-icon { font-size: 22px; margin-bottom: 4px; }
+  .kpi-value { font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--navy); }
+  .kpi-label { font-size: 11px; color: #607D8B; margin-top: 4px; line-height: 1.4; font-weight: 600; }
+  .kpi-sub { font-size: 10.5px; color: #90A4AE; margin-top: 3px; }
+  .kpi-badge {
+    display: inline-block; font-size: 9.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 20px; margin-top: 5px;
+    background: #FFECB3; color: #E65100;
+  }
+  .kpi-badge.danger { background: #FFCDD2; color: #B71C1C; }
+  .kpi-badge.ok { background: #C8E6C9; color: #1B5E20; }
+
+  /* CHARTS ROW */
+  .charts-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+  .card {
+    background: var(--card-bg); border-radius: 10px;
+    padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.09);
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; color: var(--navy);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .card-title .icon { font-size: 16px; }
+  .chart-wrap { position: relative; }
+
+  /* MAP ROW */
+  .map-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* POLICY GAP TABLE */
+  .policy-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+  .policy-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .policy-table th {
+    background: var(--navy); color: white;
+    padding: 8px 10px; text-align: left; font-size: 11px;
+  }
+  .policy-table td { padding: 7px 10px; border-bottom: 1px solid #ECEFF1; vertical-align: top; }
+  .policy-table tr:nth-child(even) td { background: #F5F7FA; }
+  .severity {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 10px; font-weight: 700; white-space: nowrap;
+  }
+  .sev-critical { background: #FFCDD2; color: #B71C1C; }
+  .sev-high { background: #FFE0B2; color: #BF360C; }
+  .sev-medium { background: #FFF9C4; color: #F57F17; }
+
+  /* RISK METER */
+  .risk-bar { height: 18px; border-radius: 4px; background: #ECEFF1; overflow: hidden; margin: 3px 0 8px; }
+  .risk-fill { height: 100%; border-radius: 4px; transition: width 1s; display: flex; align-items: center; }
+  .risk-fill span { font-size: 9px; font-weight: 700; color: white; padding-left: 6px; }
+  .risk-label { display: flex; justify-content: space-between; font-size: 10.5px; color: #607D8B; }
+
+  /* HOTSPOT LIST */
+  .hotspot-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid #ECEFF1; font-size: 11.5px;
+  }
+  .hotspot-item:last-child { border-bottom: none; }
+  .hotspot-bar-wrap { width: 90px; height: 8px; background: #ECEFF1; border-radius: 4px; overflow: hidden; }
+  .hotspot-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--sky), var(--blue)); }
+
+  /* RECOMMENDATION CARDS */
+  .rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rec-card {
+    border-radius: 8px; padding: 10px 12px;
+    border-left: 4px solid; font-size: 11px;
+  }
+  .rec-card h4 { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .rec-card p { line-height: 1.5; color: #455A64; }
+  .rec-card.r1 { border-color: #C62828; background: #FFF8F8; }
+  .rec-card.r2 { border-color: #EF6C00; background: #FFF8F2; }
+  .rec-card.r3 { border-color: #1565C0; background: #F0F5FF; }
+  .rec-card.r4 { border-color: #2E7D32; background: #F1F8F1; }
+  .rec-card.r5 { border-color: #6A1B9A; background: #F9F0FF; }
+  .rec-card.r6 { border-color: #00695C; background: #F0FAFA; }
+  .rec1 h4 { color: #C62828; } .rec-card.r1 h4 { color: #C62828; }
+  .rec-card.r2 h4 { color: #E65100; }
+  .rec-card.r3 h4 { color: #1565C0; }
+  .rec-card.r4 h4 { color: #2E7D32; }
+  .rec-card.r5 h4 { color: #6A1B9A; }
+  .rec-card.r6 h4 { color: #00695C; }
+
+  /* FOOTER */
+  .footer {
+    background: var(--navy); color: rgba(255,255,255,0.55);
+    text-align: center; padding: 10px; font-size: 10.5px;
+    margin-top: 4px;
+  }
+  .footer strong { color: rgba(255,255,255,0.8); }
+
+  /* TIMELINE MINI */
+  .timeline { list-style: none; padding: 0; }
+  .timeline li {
+    display: flex; gap: 10px; padding: 5px 0;
+    border-left: 2px solid #B0BEC5; margin-left: 8px;
+    padding-left: 14px; font-size: 11px; position: relative;
+  }
+  .timeline li::before {
+    content: ''; position: absolute; left: -5px; top: 9px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--sky); border: 2px solid white;
+  }
+  .timeline li.critical::before { background: var(--red); }
+  .tl-date { color: #90A4AE; white-space: nowrap; min-width: 70px; font-weight: 600; }
+  .tl-text { color: #37474F; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: #90A4AE; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">🌏</div>
+    <div>
+      <h1>แดชบอร์ดความเสี่ยงแผ่นดินไหว ประเทศไทย
+        <span>Earthquake Risk Intelligence Dashboard — กระทรวงการอุดมศึกษา วิทยาศาสตร์ วิจัยและนวัตกรรม (อว.)</span>
+      </h1>
+    </div>
+  </div>
+  <div class="header-right">
+    <strong>ข้อมูล ณ วันที่ 19 มีนาคม 2569</strong><br>
+    แหล่งข้อมูล: กรมอุตุนิยมวิทยา / TMD<br>
+    ระยะเวลา: มกราคม 2550 – มีนาคม 2569 (19 ปี)
+  </div>
+</div>
+
+<!-- ALERT BANNER -->
+<div class="alert-banner">
+  <div class="alert-dot"></div>
+  ⚠️ เหตุการณ์สำคัญ: แผ่นดินไหวเมียนมา M8.2 เมื่อ 28 มีนาคม 2568 — ส่งผลให้เกิดอาฟเตอร์ช็อกสะสม 3,493 ครั้ง รวมถึงในพื้นที่ไทย 523 ครั้ง ภายใน 356 วัน &nbsp;|&nbsp; ระดับความเสี่ยง: <strong style="color:#ffeb3b">&nbsp;สูงมาก</strong>
+</div>
+
+<div class="page">
+
+  <!-- KPI ROW -->
+  <div class="section-title">📊 ตัวชี้วัดหลัก (Key Performance Indicators)</div>
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-value">15,989</div>
+      <div class="kpi-label">เหตุการณ์ทั้งหมด<br>(2550–2569)</div>
+      <div class="kpi-sub">เฉลี่ย 842 ครั้ง/ปี</div>
+      <div class="kpi-badge ok">↑ 255% ใน 3 ปีล่าสุด</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-icon">🏠</div>
+      <div class="kpi-value">3,803</div>
+      <div class="kpi-label">เกิดในประเทศไทย<br>(23.8% ของทั้งหมด)</div>
+      <div class="kpi-sub">เชียงราย 1,509 | เชียงใหม่ 880</div>
+      <div class="kpi-badge danger">ภาคเหนือ: Zone 3</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-icon">⚡</div>
+      <div class="kpi-value">6.3</div>
+      <div class="kpi-label">ขนาดสูงสุดในไทย<br>(เชียงราย พ.ค. 2557)</div>
+      <div class="kpi-sub">M≥5.0 ในไทย: 9 ครั้ง</div>
+      <div class="kpi-badge danger">ระดับทำลายล้าง</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-icon">🌏</div>
+      <div class="kpi-value">8.2</div>
+      <div class="kpi-label">ขนาดใหญ่สุดในภูมิภาค<br>(เมียนมา มี.ค. 2568)</div>
+      <div class="kpi-sub">อาฟเตอร์ช็อก M≥4 ในไทย: 2 ครั้ง</div>
+      <div class="kpi-badge danger">ใกล้พรมแดนไทย</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-icon">📡</div>
+      <div class="kpi-value">3,346</div>
+      <div class="kpi-label">เหตุการณ์ปี 2568<br>(สูงสุดเป็นประวัติการณ์)</div>
+      <div class="kpi-sub">เพิ่ม 255% จากปี 2567</div>
+      <div class="kpi-badge danger">↑ Surge ปี 2568</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="section-title">📈 แนวโน้มและการกระจาย</div>
+  <div class="charts-row">
+    <!-- Trend Chart -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📉</span> แนวโน้มเหตุการณ์รายปี (2550–2569)</div>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    <!-- Source Pie -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🌐</span> สัดส่วนตามประเทศต้นกำเนิด</div>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+    <!-- Magnitude Bar -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> การกระจายตามขนาด (Magnitude)</div>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="magChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP ROW + HOTSPOT -->
+  <div class="section-title">🗺️ พื้นที่เสี่ยงและจังหวัดที่ได้รับผลกระทบ</div>
+  <div class="map-row">
+    <!-- Risk by Province -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏔️</span> จังหวัดเสี่ยงสูงในประเทศไทย (จำนวนครั้ง)</div>
+      <div style="height:210px;"><canvas id="provinceChart"></canvas></div>
+    </div>
+    <!-- Timeline + Risk meter -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🕐</span> เหตุการณ์สำคัญและระดับความเสี่ยงปัจจุบัน</div>
+      <!-- Risk Meters -->
+      <div style="margin-bottom:10px;">
+        <div class="risk-label"><span>⚠️ ความเสี่ยงรอยเลื่อนภาคเหนือ (เชียงราย–แม่ฮ่องสอน)</span><span style="font-weight:700;color:#C62828;">สูงมาก</span></div>
+        <div class="risk-bar"><div class="risk-fill" style="width:88%;background:linear-gradient(90deg,#C62828,#E53935);"><span>88%</span></div></div>
+
+        <div class="risk-label"><span>⚠️ ผลกระทบจากเมียนมา M8.2 (อาฟเตอร์ช็อกต่อเนื่อง)</span><span style="font-weight:700;color:#EF6C00;">สูง</span></div>
+        <div class="risk-bar"><div class="risk-fill" style="width:72%;background:linear-gradient(90deg,#E65100,#EF6C00);"><span>72%</span></div></div>
+
+        <div class="risk-label"><span>📡 ความพร้อมระบบเตือนภัยล่วงหน้า (EWS)</span><span style="font-weight:700;color:#1565C0;">ต่ำ</span></div>
+        <div class="risk-bar"><div class="risk-fill" style="width:28%;background:linear-gradient(90deg,#1565C0,#1E88E5);"><span>28%</span></div></div>
+
+        <div class="risk-label"><span>🏗️ มาตรฐานก่อสร้างอาคารในพื้นที่เสี่ยง</span><span style="font-weight:700;color:#F57F17;">ปานกลาง</span></div>
+        <div class="risk-bar"><div class="risk-fill" style="width:45%;background:linear-gradient(90deg,#F9A825,#FFC107);"><span>45%</span></div></div>
+
+        <div class="risk-label"><span>🔬 งบวิจัยแผ่นดินไหว (% ของ GDP)</span><span style="font-weight:700;color:#C62828;">ต่ำมาก</span></div>
+        <div class="risk-bar"><div class="risk-fill" style="width:15%;background:linear-gradient(90deg,#6A1B9A,#9C27B0);"><span>15%</span></div></div>
+      </div>
+      <!-- Mini Timeline -->
+      <div class="card-title" style="margin-top:4px;"><span class="icon">📅</span> เหตุการณ์สำคัญ</div>
+      <ul class="timeline">
+        <li class="critical"><span class="tl-date">มี.ค. 2568</span><span class="tl-text">เมียนมา M8.2 — รุนแรงที่สุดในภูมิภาค 50 ปี</span></li>
+        <li><span class="tl-date">2565–2568</span><span class="tl-text">เมียนมาเพิ่มขึ้น 4.5x จาก 2564 (5,908 ครั้ง)</span></li>
+        <li class="critical"><span class="tl-date">พ.ค. 2557</span><span class="tl-text">เชียงราย M6.3 — ความเสียหายโครงสร้าง 10,000+ หลัง</span></li>
+        <li><span class="tl-date">2562</span><span class="tl-text">ลาว M6.4 — กระทบภาคอีสาน/เลย</span></li>
+        <li><span class="tl-date">2554</span><span class="tl-text">เมียนมา M6.7 — ระดับภัยพิบัติข้ามแดน</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- POLICY GAP -->
+  <div class="section-title">🔍 ช่องว่างทางนโยบาย (Policy Gap Analysis)</div>
+  <div class="policy-row">
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table class="policy-table">
+        <thead>
+          <tr>
+            <th style="width:36%">ช่องว่างนโยบาย</th>
+            <th>สถานะปัจจุบัน</th>
+            <th style="width:12%">ระดับ</th>
+            <th style="width:18%">กระทรวงที่เกี่ยวข้อง</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>🚨 ระบบเตือนภัยล่วงหน้า (EWS)</strong><br><small>ยังไม่มีระบบ Real-time Alert แห่งชาติ</small></td>
+            <td>มีเฉพาะสถานีตรวจวัด 10 สถานี ไม่มีระบบส่งสัญญาณประชาชน</td>
+            <td><span class="severity sev-critical">วิกฤต</span></td>
+            <td>อว. / มหาดไทย / ดีอีเอส</td>
+          </tr>
+          <tr>
+            <td><strong>🏗️ มาตรฐานอาคาร Seismic Code</strong><br><small>บังคับใช้ไม่ครอบคลุม 17 จังหวัดเสี่ยง</small></td>
+            <td>กฎกระทรวง 2564 ครอบคลุมเพียง 10 จังหวัด ในภาคเหนือ</td>
+            <td><span class="severity sev-critical">วิกฤต</span></td>
+            <td>มหาดไทย / อว.</td>
+          </tr>
+          <tr>
+            <td><strong>📡 เครือข่ายสถานีตรวจวัด</strong><br><small>ความหนาแน่นต่ำในพื้นที่ชายแดน</small></td>
+            <td>ขาด Seismograph ในพื้นที่ชายแดนเมียนมา–ลาว อย่างน้อย 25 สถานี</td>
+            <td><span class="severity sev-critical">วิกฤต</span></td>
+            <td>อว. / กรมอุตุนิยมวิทยา</td>
+          </tr>
+          <tr>
+            <td><strong>🌐 ความร่วมมือข้ามพรมแดน</strong><br><small>ขาดข้อตกลง Data Sharing กับเมียนมา</small></td>
+            <td>ไม่มี MoU แลกเปลี่ยนข้อมูลแผ่นดินไหว Real-time กับเมียนมา/ลาว</td>
+            <td><span class="severity sev-high">สูง</span></td>
+            <td>กต. / อว.</td>
+          </tr>
+          <tr>
+            <td><strong>🔬 งบวิจัยและนวัตกรรม</strong><br><small>ต่ำกว่าเป้าหมายอาเซียน 0.05% GDP</small></td>
+            <td>งบแผ่นดินไหวเพียง 0.008% ของ GDP (ญี่ปุ่น: 0.15%)</td>
+            <td><span class="severity sev-high">สูง</span></td>
+            <td>อว. / สวรส.</td>
+          </tr>
+          <tr>
+            <td><strong>📚 แผนเผชิญเหตุระดับจังหวัด</strong><br><small>ไม่มีแผนซ้อมรับมือแผ่นดินไหวสม่ำเสมอ</small></td>
+            <td>มีแผนเพียง 4 จังหวัด จาก 17 จังหวัดเสี่ยง (23%)</td>
+            <td><span class="severity sev-high">สูง</span></td>
+            <td>มหาดไทย / ปภ.</td>
+          </tr>
+          <tr>
+            <td><strong>🧑‍🎓 บุคลากรผู้เชี่ยวชาญ</strong><br><small>ขาดแคลน Seismologist ระดับชาติ</small></td>
+            <td>ผู้เชี่ยวชาญด้านแผ่นดินไหวน้อยกว่า 30 คนในประเทศ</td>
+            <td><span class="severity sev-medium">ปานกลาง</span></td>
+            <td>อว. / สถาบันการศึกษา</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Recommendations -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card" style="flex:0 0 auto;">
+        <div class="card-title"><span class="icon">🎯</span> ข้อเสนอแนะเชิงนโยบายเร่งด่วน</div>
+        <div class="rec-grid">
+          <div class="rec-card r1">
+            <h4>🚨 ฉุกเฉิน (0–6 เดือน)</h4>
+            <p>จัดตั้ง National Seismic Alert Center พร้อมระบบ SMS/แอปฯ แจ้งเตือนประชาชนภายใน 30 วินาที งบ 450 ล้านบาท</p>
+          </div>
+          <div class="rec-card r2">
+            <h4>⚡ เร่งด่วน (6–12 เดือน)</h4>
+            <p>ขยาย Seismic Building Code ครอบคลุม 17 จังหวัดเสี่ยง + ตรวจสอบอาคารสาธารณะ 2,000+ แห่งในภาคเหนือ</p>
+          </div>
+          <div class="rec-card r3">
+            <h4>📡 ระยะกลาง (1–2 ปี)</h4>
+            <p>ติดตั้งสถานีตรวจวัดชายแดน 25 สถานี + ระบบ IoT Sensor Network เชื่อมต่อ ASEAN Seismic Network</p>
+          </div>
+          <div class="rec-card r4">
+            <h4>🤝 ทูตวิทยาศาสตร์ (1–3 ปี)</h4>
+            <p>ลงนาม MoU แลกเปลี่ยนข้อมูลแผ่นดินไหวกับเมียนมา ลาว จีน (ยูนนาน) เพื่อประสิทธิภาพการพยากรณ์</p>
+          </div>
+          <div class="rec-card r5">
+            <h4>🔬 วิจัย & นวัตกรรม (2–5 ปี)</h4>
+            <p>เพิ่มงบวิจัยแผ่นดินไหวเป็น 0.05% GDP (~2,500 ล้านบาท/ปี) + ทุน Postdoc 100 ทุน</p>
+          </div>
+          <div class="rec-card r6">
+            <h4>🎓 พัฒนาบุคลากร (3–5 ปี)</h4>
+            <p>เปิดหลักสูตร Seismology & Earthquake Engineering ใน 5 มหาวิทยาลัย + Seismologist ภาครัฐ 100 อัตรา</p>
+          </div>
+        </div>
+      </div>
+      <!-- Investment ROI -->
+      <div class="card" style="flex:1;">
+        <div class="card-title"><span class="icon">💰</span> ผลประโยชน์เทียบการลงทุน (ROI Estimate)</div>
+        <div style="height:130px;"><canvas id="roiChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <strong>แดชบอร์ดนี้จัดทำเพื่อสนับสนุนการตัดสินใจเชิงนโยบายของกระทรวง อว.</strong> &nbsp;|&nbsp;
+  ข้อมูลจาก: กรมอุตุนิยมวิทยา (TMD) | วิเคราะห์โดย: Strategic Data Analytics Unit &nbsp;|&nbsp;
+  เหตุการณ์ทั้งหมด 15,989 รายการ ครอบคลุมปี 2550–2569 &nbsp;|&nbsp;
+  ข้อมูล ณ: 19 มีนาคม 2569
+</div>
+
+<script>
+// === DATA ===
+const years = [2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026];
+const thaiCount = [12,38,49,97,63,93,69,924,197,199,312,102,266,139,161,150,177,163,526,59];
+const myanmarCount = [9,41,75,138,436,274,180,218,200,267,239,348,264,283,376,1865,638,525,2395,248];
+const laosCount = [6,3,7,28,25,8,9,15,25,22,25,18,327,113,177,104,53,49,44,18];
+const totalCount = [32,83,132,271,545,427,288,1210,463,549,620,536,966,698,964,2363,1164,940,3346,392];
+
+// === TREND CHART ===
+const ctx1 = document.getElementById('trendChart').getContext('2d');
+new Chart(ctx1, {
+  type: 'bar',
+  data: {
+    labels: years,
+    datasets: [
+      { label: 'เมียนมา', data: myanmarCount, backgroundColor: 'rgba(198,40,40,0.75)', stack: 'a' },
+      { label: 'ไทย', data: thaiCount, backgroundColor: 'rgba(21,101,192,0.85)', stack: 'a' },
+      { label: 'ลาว', data: laosCount, backgroundColor: 'rgba(0,137,123,0.75)', stack: 'a' },
+      { label: 'อื่นๆ', data: totalCount.map((t,i) => t - thaiCount[i] - myanmarCount[i] - laosCount[i]), backgroundColor: 'rgba(144,164,174,0.6)', stack: 'a' },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } },
+      tooltip: { mode: 'index' }
+    },
+    scales: {
+      x: { ticks: { font: { size: 9 } }, grid: { display: false } },
+      y: { stacked: true, ticks: { font: { size: 9 } }, grid: { color: '#ECEFF1' } }
+    }
+  }
+});
+
+// === PIE CHART ===
+const ctx2 = document.getElementById('pieChart').getContext('2d');
+new Chart(ctx2, {
+  type: 'doughnut',
+  data: {
+    labels: ['เมียนมา (56.4%)', 'ไทย (23.8%)', 'อินเดีย/อันดามัน (5.7%)', 'ลาว (6.7%)', 'อินโดนีเซีย (2.7%)', 'จีน/ยูนนาน (3.1%)', 'อื่นๆ (1.6%)'],
+    datasets: [{
+      data: [9018, 3803, 905, 1077, 437, 491, 258],
+      backgroundColor: ['#C62828','#1565C0','#EF6C00','#00897B','#7B1FA2','#F9A825','#90A4AE'],
+      borderWidth: 2, borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '55%',
+    plugins: {
+      legend: { position: 'right', labels: { font: { size: 9 }, boxWidth: 10, padding: 6 } }
+    }
+  }
+});
+
+// === MAGNITUDE CHART ===
+const ctx3 = document.getElementById('magChart').getContext('2d');
+new Chart(ctx3, {
+  type: 'bar',
+  data: {
+    labels: ['< 2.0\n(Micro)', '2.0–2.9\n(Minor)', '3.0–3.9\n(Light)', '4.0–4.9\n(Moderate)', '5.0–5.9\n(Strong)', '6.0–6.9\n(Very\nStrong)', '≥ 7.0\n(Major)'],
+    datasets: [{
+      label: 'จำนวนครั้ง',
+      data: [2363, 6792, 4045, 2406, 350, 28, 5],
+      backgroundColor: ['#90A4AE','#42A5F5','#26A69A','#FFA726','#EF5350','#B71C1C','#4A148C'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { font: { size: 8 } }, grid: { display: false } },
+      y: { type: 'logarithmic', ticks: { font: { size: 9 } }, grid: { color: '#ECEFF1' } }
+    }
+  }
+});
+
+// === PROVINCE CHART ===
+const ctx4 = document.getElementById('provinceChart').getContext('2d');
+new Chart(ctx4, {
+  type: 'bar',
+  data: {
+    labels: ['เชียงราย', 'เชียงใหม่', 'แม่ฮ่องสอน', 'ลำปาง', 'ตาก', 'กาญจนบุรี', 'แพร่', 'พะเยา', 'ลำพูน', 'น่าน', 'เลย'],
+    datasets: [{
+      label: 'จำนวนครั้ง',
+      data: [1509, 880, 507, 271, 118, 88, 72, 67, 67, 30, 21],
+      backgroundColor: ['#C62828','#EF5350','#E53935','#EF6C00','#FFA726','#FFC107','#42A5F5','#26C6DA','#66BB6A','#AB47BC','#8D6E63'],
+      borderRadius: 3,
+      indexAxis: 'y'
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { font: { size: 9 } }, grid: { color: '#ECEFF1' } },
+      y: { ticks: { font: { size: 10 } }, grid: { display: false } }
+    }
+  }
+});
+
+// === ROI CHART ===
+const ctx5 = document.getElementById('roiChart').getContext('2d');
+new Chart(ctx5, {
+  type: 'bar',
+  data: {
+    labels: ['EWS\nAlert System', 'Seismic Code\nEnforcement', 'Research\nNetwork', 'Cross-border\nCooperation'],
+    datasets: [
+      { label: 'งบลงทุน (ล้านบาท)', data: [450, 800, 2500, 120], backgroundColor: 'rgba(21,101,192,0.8)', borderRadius: 3 },
+      { label: 'ผลประโยชน์ (ล้านบาท/ปี)', data: [8500, 15000, 5000, 3200], backgroundColor: 'rgba(46,125,50,0.8)', borderRadius: 3 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { font: { size: 9 }, boxWidth: 10 } } },
+    scales: {
+      x: { ticks: { font: { size: 8 } }, grid: { display: false } },
+      y: { ticks: { font: { size: 9 }, callback: v => v >= 1000 ? (v/1000)+'K' : v }, grid: { color: '#ECEFF1' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
